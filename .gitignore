@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Android
+*.iml
+.gradle/
+local.properties
+.idea/
+android/*/build/
+.cxx/
+
+# iOS
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.resolved
+
+# macOS
+.DS_Store
+
+# Generated example images
+python/examples/img/sample.jpg
+
+
