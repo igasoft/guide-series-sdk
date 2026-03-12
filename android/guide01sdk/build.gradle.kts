@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
-version = "1.0.0"
+version = "1.0.1"
 
 android {
     namespace = "com.happylifecreators.guide01sdk"

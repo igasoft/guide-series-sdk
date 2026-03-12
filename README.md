@@ -109,7 +109,7 @@ ios/Examples/Guide01BLEDemo/Guide01BLEDemo.xcodeproj
 
 | コンポーネント | バージョン |
 |---|---|
-| clib (guide01_protocol) | 1.0.0 |
-| Python SDK | 1.0.0 |
-| Android SDK | 1.0.0 |
-| iOS SDK | 1.0.0 |
+| clib (guide01_protocol) | 1.0.1 |
+| Python SDK | 1.0.1 |
+| Android SDK | 1.0.1 |
+| iOS SDK | 1.0.1 |
