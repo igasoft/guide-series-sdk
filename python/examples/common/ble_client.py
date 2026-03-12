@@ -22,6 +22,10 @@ class Guide01BleClient:
             await self.client.disconnect()
             print("[ble] disconnected")
 
+    @property
+    def mtu(self) -> int:
+        return self.client.mtu_size if self.client else 512
+
     async def write(self, uuid: str, data: bytes):
         await self.client.write_gatt_char(uuid, data)
 

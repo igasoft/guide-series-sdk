@@ -25,12 +25,11 @@ IMAGE_PATH = Path(__file__).parent / "img" / "img.jpg"
 WIDTH      = 624        # None = リサイズしない
 HEIGHT     = 405        # None = リサイズしない
 QUALITY    = 80
-MTU      = 512
-INTERVAL = 0.01       # チャンク送信間隔 (秒)
+INTERVAL = 0.02       # チャンク送信間隔 (秒)
 
 
 async def send_image_operation(client: Guide01BleClient, jpeg_data: bytes):
-    messages = g01.build_image_messages(jpeg_data, MTU)
+    messages = g01.build_image_messages(jpeg_data, client.mtu)
     total = len(messages)
     print(f"[send_image] {total} messages  ({len(jpeg_data)} bytes)")
     for i, msg in enumerate(messages):
