@@ -117,23 +117,43 @@ def image_chunk(chunk_data: bytes, total_chunks: int, chunk_index: int) -> bytes
     arr = (ctypes.c_uint8 * len(chunk_data))(*chunk_data)
     return _lib.g01_image_chunk(arr, len(chunk_data), total_chunks, chunk_index).to_bytes()
 
-def build_image_messages(jpeg_data: bytes, mtu: int = 512) -> list:
-    arr = (ctypes.c_uint8 * len(jpeg_data))(*jpeg_data)
+def _build_messages_with_free(lib_build_fn, lib_free_fn, *args) -> list:
     msgs_vp  = ctypes.c_void_p()
     sizes_vp = ctypes.c_void_p()
     count    = ctypes.c_size_t(0)
-    rc = _lib.g01_build_image_messages(
-        arr, len(jpeg_data), mtu,
-        ctypes.byref(msgs_vp), ctypes.byref(sizes_vp), ctypes.byref(count),
-    )
+    rc = lib_build_fn(*args, ctypes.byref(msgs_vp), ctypes.byref(sizes_vp), ctypes.byref(count))
     if rc < 0:
-        raise RuntimeError(f"[guide01_protocol] build_image_messages error: {rc}")
+        raise RuntimeError(f"[guide01_protocol] build error: {rc}")
     n         = count.value
     msgs_ptr  = ctypes.cast(msgs_vp,  ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)))
     sizes_ptr = ctypes.cast(sizes_vp, ctypes.POINTER(ctypes.c_size_t))
     result = [bytes(msgs_ptr[i][:sizes_ptr[i]]) for i in range(n)]
-    _lib.g01_free_image_messages(msgs_vp, sizes_vp, n)
+    lib_free_fn(msgs_vp, sizes_vp, n)
     return result
+
+
+def build_image_messages(jpeg_data: bytes, mtu: int = 512) -> list:
+    arr = (ctypes.c_uint8 * len(jpeg_data))(*jpeg_data)
+    return _build_messages_with_free(
+        _lib.g01_build_image_messages, _lib.g01_free_image_messages,
+        arr, len(jpeg_data), mtu,
+    )
+
+
+def build_gif_text_gif_messages(gif_id: int, file_data: bytes, mtu: int = 512) -> list:
+    arr = (ctypes.c_uint8 * len(file_data))(*file_data)
+    return _build_messages_with_free(
+        _lib.g01_build_gif_text_gif_messages, _lib.g01_free_gif_text_upload_messages,
+        gif_id, arr, len(file_data), mtu,
+    )
+
+
+def build_gif_text_image_messages(image_id: int, file_data: bytes, mtu: int = 512) -> list:
+    arr = (ctypes.c_uint8 * len(file_data))(*file_data)
+    return _build_messages_with_free(
+        _lib.g01_build_gif_text_image_messages, _lib.g01_free_gif_text_upload_messages,
+        image_id, arr, len(file_data), mtu,
+    )
 
 
 NOTIFY_TOUCH_EVENT  = _touch.notify_type

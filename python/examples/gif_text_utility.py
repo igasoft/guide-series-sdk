@@ -19,52 +19,31 @@ sys.path.insert(0, str(Path(__file__).parent))
 import guide01_protocol as g01
 from common.ble_client import Guide01BleClient, execute_with_device
 
-MTU         = 512
 CHUNK_GAP   = 0.01
 NOTIFY_WAIT = 5.0  # query レスポンス待ち時間 (秒)
 
 
-async def upload_file(client: Guide01BleClient, start_cmd: bytes, file_data: bytes, label: str):
-    chunk_size   = max(MTU - 12, 100)
-    total_chunks = (len(file_data) + chunk_size - 1) // chunk_size
-
-    print(f"[gif_text_utility] {label} upload start: {len(file_data)} bytes, {total_chunks} chunks")
-    await client.write(g01.UUIDs.FILE, start_cmd)
-    await asyncio.sleep(0.1)
-
-    for i in range(total_chunks):
-        offset = i * chunk_size
-        chunk  = file_data[offset:offset + chunk_size]
-
-        if label == "gif":
-            cmd = g01.gif_text_upload_gif_data(total_chunks, i, chunk)
-        else:
-            cmd = g01.gif_text_upload_image_data(total_chunks, i, chunk)
-
-        await client.write(g01.UUIDs.FILE, cmd)
-        print(f"[gif_text_utility] chunk [{i+1}/{total_chunks}]")
-        if i < total_chunks - 1:
+async def upload_messages(client: Guide01BleClient, messages: list, label: str):
+    total = len(messages)
+    print(f"[gif_text_utility] {label} upload start: {total} messages")
+    for i, msg in enumerate(messages):
+        await client.write(g01.UUIDs.FILE, msg)
+        print(f"[gif_text_utility] [{i+1}/{total}]")
+        if i < total - 1:
             await asyncio.sleep(CHUNK_GAP)
-
     print(f"[gif_text_utility] {label} upload complete")
 
 
 async def cmd_upload_gif(client: Guide01BleClient, gif_id: int, file_path: Path):
     file_data = file_path.read_bytes()
-    rc = g01.gif_text_validate_gif_upload(gif_id, len(file_data))
-    if rc != 0:
-        raise ValueError(f"[gif_text_utility] validate error: {rc} (gif_id={gif_id}, size={len(file_data)})")
-    start_cmd = g01.gif_text_upload_gif(gif_id, file_data)
-    await upload_file(client, start_cmd, file_data, "gif")
+    messages  = g01.build_gif_text_gif_messages(gif_id, file_data, client.mtu)
+    await upload_messages(client, messages, "gif")
 
 
 async def cmd_upload_image(client: Guide01BleClient, image_id: int, file_path: Path):
     file_data = file_path.read_bytes()
-    rc = g01.gif_text_validate_image_upload(image_id, len(file_data))
-    if rc != 0:
-        raise ValueError(f"[gif_text_utility] validate error: {rc} (image_id={image_id}, size={len(file_data)})")
-    start_cmd = g01.gif_text_upload_image(image_id, file_data)
-    await upload_file(client, start_cmd, file_data, "image")
+    messages  = g01.build_gif_text_image_messages(image_id, file_data, client.mtu)
+    await upload_messages(client, messages, "image")
 
 
 def _parse_status_notify(cmd: int, raw: bytes, label: str) -> list | None:

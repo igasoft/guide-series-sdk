@@ -32,7 +32,6 @@ from common.ble_client import Guide01BleClient, execute_with_device
 
 IMAGE_ID   = 0
 IMAGE_PATH = Path(__file__).parent / "img" / "sample.jpg"
-MTU        = 512
 CHUNK_GAP  = 0.01
 
 
@@ -81,24 +80,15 @@ def load_or_generate_image() -> bytes:
 
 
 async def step_upload(client: Guide01BleClient):
-    jpeg_data    = load_or_generate_image()
-    chunk_size   = max(MTU - 12, 100)
-    total_chunks = (len(jpeg_data) + chunk_size - 1) // chunk_size
+    jpeg_data = load_or_generate_image()
+    messages  = g01.build_gif_text_image_messages(IMAGE_ID, jpeg_data, client.mtu)
+    total     = len(messages)
 
-    print(f"[gif_text_sample] image: {len(jpeg_data)} bytes, {total_chunks} chunks")
-
-    start_cmd = g01.gif_text_upload_image(IMAGE_ID, jpeg_data)
-    await client.write(g01.UUIDs.FILE, start_cmd)
-    print(f"[gif_text_sample] upload start (image_id={IMAGE_ID})")
-    await asyncio.sleep(0.1)
-
-    for i in range(total_chunks):
-        offset = i * chunk_size
-        chunk  = jpeg_data[offset:offset + chunk_size]
-        cmd    = g01.gif_text_upload_image_data(total_chunks, i, chunk)
-        await client.write(g01.UUIDs.FILE, cmd)
-        print(f"[gif_text_sample] chunk [{i+1}/{total_chunks}]")
-        if i < total_chunks - 1:
+    print(f"[gif_text_sample] image: {len(jpeg_data)} bytes, {total} messages")
+    for i, msg in enumerate(messages):
+        await client.write(g01.UUIDs.FILE, msg)
+        print(f"[gif_text_sample] [{i+1}/{total}]")
+        if i < total - 1:
             await asyncio.sleep(CHUNK_GAP)
 
     print("[gif_text_sample] upload complete")
