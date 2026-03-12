@@ -175,6 +175,18 @@ int g01_build_image_messages(
 );
 void g01_free_image_messages(uint8_t** messages, size_t* message_sizes, size_t message_count);
 
+int g01_build_gif_text_gif_messages(
+    uint8_t gif_id,
+    const uint8_t* file_data, size_t file_size, size_t mtu,
+    uint8_t** messages_out, size_t* message_sizes_out, size_t* message_count_out
+);
+int g01_build_gif_text_image_messages(
+    uint8_t image_id,
+    const uint8_t* file_data, size_t file_size, size_t mtu,
+    uint8_t** messages_out, size_t* message_sizes_out, size_t* message_count_out
+);
+void g01_free_gif_text_upload_messages(uint8_t** messages, size_t* message_sizes, size_t message_count);
+
 /* ======================================================================
  * GIF Text
  * ====================================================================== */
