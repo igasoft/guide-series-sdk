@@ -421,36 +421,23 @@ struct GifTextView: View {
 
     private func uploadGif() async {
         guard let fileData = gifFileData else { return }
-        guard fileData.count <= 100 * 1024 else {
-            addLog("[upload] GIF too large: \(fileData.count) bytes")
-            return
-        }
         await MainActor.run { gifUploading = true; gifProgress = 0 }
         addLog("[upload] GIF start id=\(gifId) (\(fileData.count) bytes)")
 
-        let startCmd = guide01GifTextUploadGif(gifId: UInt8(gifId), fileData: fileData)
-        ble.writeFile(startCmd)
-        try? await Task.sleep(nanoseconds: 100_000_000)
+        guard let messages = guide01BuildGifTextGifMessages(gifId: UInt8(gifId), fileData: fileData, mtu: ble.negotiatedMTU) else {
+            addLog("[upload] GIF build failed")
+            await MainActor.run { gifUploading = false }
+            return
+        }
 
-        let chunkSize = max(ble.negotiatedMTU - 12, 100)
-        let totalChunks = (fileData.count + chunkSize - 1) / chunkSize
-
-        for i in 0..<totalChunks {
-            let offset = i * chunkSize
-            let end = min(offset + chunkSize, fileData.count)
-            let chunk = fileData[offset..<end]
-            let chunkCmd = guide01GifTextUploadGifData(
-                totalPackets: UInt16(totalChunks),
-                currentIndex: UInt16(i),
-                data: Data(chunk)
-            )
-            ble.writeFile(chunkCmd)
-            await MainActor.run { gifProgress = Double(i + 1) / Double(totalChunks) }
-            try? await Task.sleep(nanoseconds: 10_000_000)
+        for (i, msg) in messages.enumerated() {
+            ble.writeFile(msg)
+            await MainActor.run { gifProgress = Double(i + 1) / Double(messages.count) }
+            if i < messages.count - 1 { try? await Task.sleep(nanoseconds: 10_000_000) }
         }
 
         await MainActor.run { gifUploading = false }
-        addLog("[upload] GIF complete id=\(gifId) \(totalChunks) chunks")
+        addLog("[upload] GIF complete id=\(gifId) \(messages.count) messages")
     }
 
     private func uploadImage() async {
@@ -458,25 +445,16 @@ struct GifTextView: View {
         await MainActor.run { imageUploading = true; imageProgress = 0 }
         addLog("[upload] Image start id=\(imageId) (\(fileData.count) bytes)")
 
-        let startCmd = guide01GifTextUploadImage(imageId: UInt8(imageId), fileData: fileData)
-        ble.writeFile(startCmd)
-        try? await Task.sleep(nanoseconds: 100_000_000)
+        guard let messages = guide01BuildGifTextImageMessages(imageId: UInt8(imageId), fileData: fileData, mtu: ble.negotiatedMTU) else {
+            addLog("[upload] Image build failed")
+            await MainActor.run { imageUploading = false }
+            return
+        }
 
-        let chunkSize = max(ble.negotiatedMTU - 12, 100)
-        let totalChunks = (fileData.count + chunkSize - 1) / chunkSize
-
-        for i in 0..<totalChunks {
-            let offset = i * chunkSize
-            let end = min(offset + chunkSize, fileData.count)
-            let chunk = fileData[offset..<end]
-            let chunkCmd = guide01GifTextUploadImageData(
-                totalPackets: UInt16(totalChunks),
-                currentIndex: UInt16(i),
-                data: Data(chunk)
-            )
-            ble.writeFile(chunkCmd)
-            await MainActor.run { imageProgress = Double(i + 1) / Double(totalChunks) }
-            try? await Task.sleep(nanoseconds: 10_000_000)
+        for (i, msg) in messages.enumerated() {
+            ble.writeFile(msg)
+            await MainActor.run { imageProgress = Double(i + 1) / Double(messages.count) }
+            if i < messages.count - 1 { try? await Task.sleep(nanoseconds: 10_000_000) }
         }
 
         await MainActor.run { imageUploading = false }

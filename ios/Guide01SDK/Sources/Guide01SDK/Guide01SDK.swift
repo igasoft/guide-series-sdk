@@ -183,6 +183,72 @@ public func guide01BuildImageMessages(imageData: Data, mtu: Int) -> [Data]? {
     }
 }
 
+public func guide01BuildGifTextGifMessages(gifId: UInt8, fileData: Data, mtu: Int) -> [Data]? {
+    return fileData.withUnsafeBytes { ptr -> [Data]? in
+        let base = ptr.baseAddress?.assumingMemoryBound(to: UInt8.self)
+        var msgsSlot: UnsafeMutablePointer<UInt8>? = nil
+        var sizesSlot: Int = 0
+        var count: Int = 0
+
+        let rc = g01_build_gif_text_gif_messages(
+            gifId, base, fileData.count, mtu,
+            &msgsSlot, &sizesSlot, &count
+        )
+        guard rc == 0, let msgsRaw = msgsSlot, count > 0, sizesSlot != 0 else {
+            return nil
+        }
+
+        let msgs = UnsafeMutableRawPointer(msgsRaw)
+            .assumingMemoryBound(to: UnsafeMutablePointer<UInt8>?.self)
+        guard let sizes = UnsafeMutablePointer<Int>(bitPattern: sizesSlot) else {
+            return nil
+        }
+
+        var result: [Data] = []
+        for i in 0..<count {
+            if let p = msgs[i] {
+                result.append(Data(bytes: p, count: sizes[i]))
+            }
+        }
+
+        g01_free_gif_text_upload_messages(msgs, sizes, count)
+        return result
+    }
+}
+
+public func guide01BuildGifTextImageMessages(imageId: UInt8, fileData: Data, mtu: Int) -> [Data]? {
+    return fileData.withUnsafeBytes { ptr -> [Data]? in
+        let base = ptr.baseAddress?.assumingMemoryBound(to: UInt8.self)
+        var msgsSlot: UnsafeMutablePointer<UInt8>? = nil
+        var sizesSlot: Int = 0
+        var count: Int = 0
+
+        let rc = g01_build_gif_text_image_messages(
+            imageId, base, fileData.count, mtu,
+            &msgsSlot, &sizesSlot, &count
+        )
+        guard rc == 0, let msgsRaw = msgsSlot, count > 0, sizesSlot != 0 else {
+            return nil
+        }
+
+        let msgs = UnsafeMutableRawPointer(msgsRaw)
+            .assumingMemoryBound(to: UnsafeMutablePointer<UInt8>?.self)
+        guard let sizes = UnsafeMutablePointer<Int>(bitPattern: sizesSlot) else {
+            return nil
+        }
+
+        var result: [Data] = []
+        for i in 0..<count {
+            if let p = msgs[i] {
+                result.append(Data(bytes: p, count: sizes[i]))
+            }
+        }
+
+        g01_free_gif_text_upload_messages(msgs, sizes, count)
+        return result
+    }
+}
+
 public enum Guide01Touch {
     public static let notifyType    = UInt8(g01_get_touch_consts().notify_type)
     public static let singleClick   = UInt8(g01_get_touch_consts().single_click)

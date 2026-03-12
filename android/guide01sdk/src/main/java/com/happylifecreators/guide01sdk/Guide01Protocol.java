@@ -43,6 +43,8 @@ public class Guide01Protocol {
     );
 
     public static native byte[][] buildImageMessages(byte[] jpegData, int mtu);
+    public static native byte[][] buildGifTextGifMessages(int gifId, byte[] fileData, int mtu);
+    public static native byte[][] buildGifTextImageMessages(int imageId, byte[] fileData, int mtu);
 
     public static native byte[] buildBatteryRequest();
     public static native int[] parseBatteryResponse(byte[] data);

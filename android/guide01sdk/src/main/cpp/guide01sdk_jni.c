@@ -180,6 +180,38 @@ Java_com_happylifecreators_guide01sdk_Guide01Protocol_buildImageMessages(
     return result;
 }
 
+#define BUILD_GIF_TEXT_MESSAGES(jname, cfunc) \
+JNIEXPORT jobjectArray JNICALL \
+Java_com_happylifecreators_guide01sdk_Guide01Protocol_##jname( \
+    JNIEnv* env, jobject o, jint id, jbyteArray fileData, jint mtu) { \
+    (void)o; \
+    jsize len = (*env)->GetArrayLength(env, fileData); \
+    jbyte* bytes = (*env)->GetByteArrayElements(env, fileData, NULL); \
+    uint8_t** messages = NULL; \
+    size_t* message_sizes = NULL; \
+    size_t message_count = 0; \
+    int rc = cfunc((uint8_t)id, (const uint8_t*)bytes, (size_t)len, (size_t)mtu, \
+                   (uint8_t**)&messages, (size_t*)&message_sizes, &message_count); \
+    (*env)->ReleaseByteArrayElements(env, fileData, bytes, JNI_ABORT); \
+    if (rc < 0 || message_count == 0) { \
+        if (messages) g01_free_gif_text_upload_messages(messages, message_sizes, message_count); \
+        return NULL; \
+    } \
+    jclass byteArrayClass = (*env)->FindClass(env, "[B"); \
+    jobjectArray result = (*env)->NewObjectArray(env, (jsize)message_count, byteArrayClass, NULL); \
+    for (size_t i = 0; i < message_count; i++) { \
+        jbyteArray arr = (*env)->NewByteArray(env, (jsize)message_sizes[i]); \
+        (*env)->SetByteArrayRegion(env, arr, 0, (jsize)message_sizes[i], (const jbyte*)messages[i]); \
+        (*env)->SetObjectArrayElement(env, result, (jsize)i, arr); \
+        (*env)->DeleteLocalRef(env, arr); \
+    } \
+    g01_free_gif_text_upload_messages(messages, message_sizes, message_count); \
+    return result; \
+}
+
+BUILD_GIF_TEXT_MESSAGES(buildGifTextGifMessages,   g01_build_gif_text_gif_messages)
+BUILD_GIF_TEXT_MESSAGES(buildGifTextImageMessages, g01_build_gif_text_image_messages)
+
 JNIEXPORT jint JNICALL
 Java_com_happylifecreators_guide01sdk_Guide01Protocol_getImageCmdInfo(JNIEnv* env, jobject o) {
     (void)env; (void)o;

@@ -1243,21 +1243,11 @@ private suspend fun uploadGifTextGif(
     fileData: ByteArray,
     onProgress: (Float) -> Unit,
 ) {
-    val startCmd = Guide01Protocol.gifTextUploadGif(gifId, fileData)
-    ble.writeFile(startCmd)
-    delay(100)
-
-    val chunkSize = maxOf(ble.mtu - 12, 100)
-    val totalChunks = (fileData.size + chunkSize - 1) / chunkSize
-
-    for (i in 0 until totalChunks) {
-        val offset = i * chunkSize
-        val end = minOf(offset + chunkSize, fileData.size)
-        val chunk = fileData.copyOfRange(offset, end)
-        val chunkCmd = Guide01Protocol.gifTextUploadGifData(totalChunks, i, chunk)
-        ble.writeFile(chunkCmd)
-        onProgress((i + 1).toFloat() / totalChunks.toFloat())
-        delay(10)
+    val messages = Guide01Protocol.buildGifTextGifMessages(gifId, fileData, ble.mtu) ?: return
+    messages.forEachIndexed { i, msg ->
+        ble.writeFile(msg)
+        onProgress((i + 1).toFloat() / messages.size.toFloat())
+        if (i < messages.size - 1) delay(10)
     }
 }
 
@@ -1267,21 +1257,11 @@ private suspend fun uploadGifTextImage(
     fileData: ByteArray,
     onProgress: (Float) -> Unit,
 ) {
-    val startCmd = Guide01Protocol.gifTextUploadImage(imageId, fileData)
-    ble.writeFile(startCmd)
-    delay(100)
-
-    val chunkSize = maxOf(ble.mtu - 12, 100)
-    val totalChunks = (fileData.size + chunkSize - 1) / chunkSize
-
-    for (i in 0 until totalChunks) {
-        val offset = i * chunkSize
-        val end = minOf(offset + chunkSize, fileData.size)
-        val chunk = fileData.copyOfRange(offset, end)
-        val chunkCmd = Guide01Protocol.gifTextUploadImageData(totalChunks, i, chunk)
-        ble.writeFile(chunkCmd)
-        onProgress((i + 1).toFloat() / totalChunks.toFloat())
-        delay(10)
+    val messages = Guide01Protocol.buildGifTextImageMessages(imageId, fileData, ble.mtu) ?: return
+    messages.forEachIndexed { i, msg ->
+        ble.writeFile(msg)
+        onProgress((i + 1).toFloat() / messages.size.toFloat())
+        if (i < messages.size - 1) delay(10)
     }
 }
 
